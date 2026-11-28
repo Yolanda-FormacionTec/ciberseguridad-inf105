@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Laboratorio SOC - Asistente de Scripts & Triaje PowerShell</title>
+    <title>Laboratorio SOC - Guía de Ejecución, Comandos y Explicador de Resultados</title>
     <style>
         :root {
             --bg: #0b1120;
@@ -19,99 +19,142 @@
         }
         * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
         body { background: var(--bg); color: var(--text); margin: 0; padding: 20px; line-height: 1.6; }
-        .container { max-width: 1100px; margin: 0 auto; }
-        
+        .container { max-width: 1150px; margin: 0 auto; }
+
         header {
             display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap;
-            padding-bottom: 20px; border-bottom: 1px solid #334155; margin-bottom: 25px; gap: 15px;
+            padding-bottom: 18px; border-bottom: 1px solid #334155; margin-bottom: 22px; gap: 12px;
         }
-        header h1 { color: var(--accent); margin: 0; font-size: 1.6rem; }
+        header h1 { color: var(--accent); margin: 0; font-size: 1.55rem; }
         header p { color: var(--muted); margin: 4px 0 0 0; font-size: 0.95rem; }
         .lab-badge {
             background: rgba(56, 189, 248, 0.15); color: var(--accent); border: 1px solid var(--accent);
-            padding: 6px 14px; border-radius: 20px; font-size: 0.85rem; font-weight: bold;
+            padding: 6px 14px; border-radius: 20px; font-size: 0.82rem; font-weight: bold;
         }
 
-        /* Navegación */
-        .tabs { display: flex; gap: 8px; margin-bottom: 20px; flex-wrap: wrap; }
+        /* Navegación principal */
+        .tabs { display: flex; gap: 8px; margin-bottom: 22px; flex-wrap: wrap; }
         .tab-btn {
             background: var(--card); color: var(--text); border: 1px solid #334155;
-            padding: 12px 16px; border-radius: 8px; cursor: pointer; font-weight: 600;
-            transition: all 0.2s; flex: 1; text-align: center; min-width: 180px;
+            padding: 12px 15px; border-radius: 8px; cursor: pointer; font-weight: 600;
+            transition: all 0.2s; flex: 1; text-align: center; min-width: 195px; font-size: 0.92rem;
         }
         .tab-btn:hover { border-color: var(--accent); }
         .tab-btn.active { background: var(--accent); color: #0f172a; border-color: var(--accent); }
 
         .panel { display: none; background: var(--card); padding: 25px; border-radius: 12px; border: 1px solid #334155; }
-        .panel.active { display: block; animation: fadeIn 0.25s ease; }
+        .panel.active { display: block; animation: fadeIn 0.2s ease; }
         @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* Subfiltros de SO */
+        .os-filters { display: flex; gap: 8px; margin-bottom: 18px; flex-wrap: wrap; }
+        .os-btn {
+            background: var(--card-inner); color: var(--muted); border: 1px solid #334155;
+            padding: 7px 14px; border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 0.85rem;
+        }
+        .os-btn.active { background: rgba(56, 189, 248, 0.2); color: var(--accent); border-color: var(--accent); }
+
+        /* Pasos y Por qué */
+        .step-card {
+            background: var(--card-inner); border: 1px solid #334155; border-radius: 10px;
+            padding: 18px; margin-bottom: 16px; display: flex; gap: 16px; align-items: flex-start;
+        }
+        .step-num {
+            background: var(--accent); color: #0f172a; font-weight: bold; width: 34px; height: 34px;
+            border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 1rem;
+        }
+        .why-box {
+            background: rgba(56, 189, 248, 0.08); border-left: 3px solid var(--accent);
+            padding: 10px 14px; border-radius: 0 6px 6px 0; margin-top: 10px; font-size: 0.9rem; color: #e2e8f0;
+        }
+        .why-box strong { color: var(--accent); }
 
         /* Bloques de código */
         .code-box {
-            background: var(--code-bg); padding: 15px; border-radius: 8px;
+            background: var(--code-bg); padding: 12px 14px; border-radius: 8px;
             font-family: 'Consolas', 'Courier New', monospace; color: #38bdf8; position: relative;
-            border: 1px solid #334155; margin: 10px 0; overflow-x: auto; font-size: 0.9rem;
+            border: 1px solid #334155; margin: 10px 0 0 0; overflow-x: auto; font-size: 0.88rem;
         }
+        .code-box pre { margin: 0; white-space: pre-wrap; word-break: break-word; padding-right: 70px; font-family: inherit; }
         .copy-btn {
             position: absolute; top: 8px; right: 8px; background: #334155; color: white;
-            border: none; padding: 5px 12px; border-radius: 5px; cursor: pointer; font-size: 0.8rem;
+            border: none; padding: 4px 10px; border-radius: 5px; cursor: pointer; font-size: 0.78rem;
         }
         .copy-btn:hover { background: var(--accent); color: #000; font-weight: bold; }
 
-        /* Grid Constructor */
-        .builder-grid { display: grid; grid-template-columns: 1fr 1.2fr; gap: 25px; }
-        @media (max-width: 850px) { .builder-grid { grid-template-columns: 1fr; } }
-        
-        .module-item {
-            background: var(--card-inner); padding: 12px; border-radius: 8px; margin-bottom: 10px;
-            border: 1px solid #334155; display: flex; align-items: flex-start; gap: 12px; cursor: pointer;
+        /* Inspector de comandos + Catálogo */
+        .inspector-box {
+            background: var(--card-inner); border: 1px solid var(--accent); border-radius: 10px;
+            padding: 18px; margin-bottom: 22px;
         }
-        .module-item:hover { border-color: #475569; }
-        .module-item input { margin-top: 4px; transform: scale(1.2); cursor: pointer; }
-        
-        .explanation-line {
-            background: var(--card-inner); padding: 10px 14px; border-left: 4px solid var(--accent);
-            margin-bottom: 8px; border-radius: 0 6px 6px 0; font-size: 0.9rem;
-        }
-        .explanation-line code { color: #f472b6; font-family: 'Consolas', monospace; font-weight: bold; }
-
-        /* Pasos de ejecución */
-        .step { display: flex; gap: 15px; margin-bottom: 22px; align-items: flex-start; }
-        .step-num {
-            background: var(--accent); color: #0f172a; font-weight: bold; width: 32px; height: 32px;
-            border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0;
-        }
-
-        /* Diccionario y Analizador */
-        .search-input, textarea {
+        .input-row { display: flex; gap: 10px; flex-wrap: wrap; }
+        .text-input, textarea {
             width: 100%; padding: 12px; border-radius: 8px; border: 1px solid #475569;
-            background: var(--card-inner); color: white; font-size: 0.95rem; margin-bottom: 15px;
+            background: var(--code-bg); color: #f8fafc; font-family: 'Consolas', monospace; font-size: 0.92rem;
         }
-        textarea { font-family: 'Consolas', monospace; min-height: 160px; resize: vertical; }
-        
-        .help-card {
-            background: var(--card-inner); padding: 15px; border-radius: 8px; margin-bottom: 12px;
-            border: 1px solid #334155;
+        .text-input { flex: 1; min-width: 260px; }
+        textarea { min-height: 170px; resize: vertical; margin-bottom: 12px; }
+
+        .btn-action {
+            background: var(--accent); color: #0f172a; border: none; padding: 11px 18px;
+            border-radius: 8px; font-weight: bold; cursor: pointer; font-size: 0.92rem;
         }
-        .badge { padding: 3px 9px; border-radius: 4px; font-size: 0.75rem; font-weight: bold; text-transform: uppercase; }
+        .btn-action:hover { opacity: 0.9; }
+        .btn-secondary {
+            background: #334155; color: #f8fafc; border: none; padding: 11px 16px;
+            border-radius: 8px; font-weight: 600; cursor: pointer; font-size: 0.9rem;
+        }
+        .btn-secondary:hover { background: #475569; }
+
+        .cmd-card {
+            background: var(--card-inner); border: 1px solid #334155; border-radius: 8px;
+            padding: 14px 16px; margin-bottom: 12px;
+        }
+        .cmd-header { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+        .os-tag { padding: 3px 9px; border-radius: 4px; font-size: 0.75rem; font-weight: bold; text-transform: uppercase; }
+        .os-win { background: rgba(56, 189, 248, 0.2); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.4); }
+        .os-lin { background: rgba(245, 158, 11, 0.2); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.4); }
+        .os-mac { background: rgba(168, 85, 247, 0.2); color: #c084fc; border: 1px solid rgba(168, 85, 247, 0.4); }
+
+        .explain-result {
+            margin-top: 14px; background: rgba(34, 197, 94, 0.08); border: 1px solid rgba(34, 197, 94, 0.35);
+            border-radius: 8px; padding: 14px; display: none;
+        }
+        .token-list { margin: 8px 0 0 0; padding-left: 20px; }
+        .token-list li { margin-bottom: 5px; font-size: 0.9rem; }
+        .token-list code { color: #f472b6; font-weight: bold; }
+
+        /* Analizador y Explicador de salidas */
+        .badge { padding: 4px 10px; border-radius: 4px; font-size: 0.78rem; font-weight: bold; text-transform: uppercase; }
         .badge-ok { background: rgba(34, 197, 94, 0.2); color: var(--success); border: 1px solid rgba(34, 197, 94, 0.4); }
         .badge-warn { background: rgba(245, 158, 11, 0.2); color: var(--warning); border: 1px solid rgba(245, 158, 11, 0.4); }
         .badge-danger { background: rgba(239, 68, 68, 0.2); color: var(--danger); border: 1px solid rgba(239, 68, 68, 0.4); }
 
-        .btn-primary {
-            background: var(--success); color: #000; border: none; padding: 12px 20px;
-            border-radius: 8px; font-weight: bold; cursor: pointer; width: 100%; font-size: 1rem;
-            transition: opacity 0.2s;
+        .summary-card {
+            background: var(--card-inner); border: 1px solid var(--accent); border-radius: 10px;
+            padding: 16px; margin-bottom: 16px;
         }
-        .btn-primary:hover { opacity: 0.9; }
-        .btn-analyze { background: var(--accent); color: #000; }
+        .summary-card h3 { margin: 0 0 8px 0; color: var(--accent); font-size: 1.05rem; }
 
-        /* Resultados del analizador */
-        .log-line { padding: 6px 10px; border-radius: 4px; margin-bottom: 4px; font-family: 'Consolas', monospace; font-size: 0.85rem; }
-        .log-ok { background: rgba(34, 197, 94, 0.12); border-left: 3px solid var(--success); }
-        .log-warn { background: rgba(245, 158, 11, 0.15); border-left: 3px solid var(--warning); }
-        .log-danger { background: rgba(239, 68, 68, 0.18); border-left: 3px solid var(--danger); }
-        .log-note { font-family: 'Segoe UI', sans-serif; font-size: 0.85rem; color: #e2e8f0; margin-top: 3px; font-weight: 600; }
+        .log-line { padding: 10px 14px; border-radius: 6px; margin-bottom: 10px; font-family: 'Consolas', monospace; font-size: 0.86rem; }
+        .log-ok { background: rgba(34, 197, 94, 0.1); border-left: 4px solid var(--success); }
+        .log-warn { background: rgba(245, 158, 11, 0.14); border-left: 4px solid var(--warning); }
+        .log-danger { background: rgba(239, 68, 68, 0.16); border-left: 4px solid var(--danger); }
+        .log-note { font-family: 'Segoe UI', sans-serif; font-size: 0.88rem; color: #f1f5f9; margin-top: 8px; padding-top: 8px; border-top: 1px dashed rgba(255,255,255,0.18); line-height: 1.5; }
+        .log-note strong { color: #38bdf8; }
+
+        /* Guía de resultados por comando */
+        .res-card {
+            background: var(--card-inner); border: 1px solid #334155; border-radius: 10px;
+            padding: 16px 18px; margin-bottom: 14px;
+        }
+        .res-grid {
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; margin-top: 12px;
+        }
+        .res-col {
+            background: var(--code-bg); padding: 12px; border-radius: 8px; border: 1px solid #1e293b; font-size: 0.88rem;
+        }
+        .res-col h4 { margin: 0 0 6px 0; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.4px; }
     </style>
 </head>
 <body>
@@ -119,65 +162,907 @@
 <div class="container">
     <header>
         <div>
-            <h1>🛡️ Laboratorio SOC: Guía & Generador de Triaje PowerShell</h1>
-            <p>Herramienta interactiva para crear scripts, entender su sintaxis, ejecutarlos e interpretar evidencias.</p>
+            <h1>🛡️ Laboratorio SOC: Ejecución de Scripts, Comandos y Resultados</h1>
+            <p>Guía paso a paso para lanzar scripts, catálogo multiplataforma SOC y explicador de resultados.</p>
         </div>
-        <div class="lab-badge">MODO LABORATORIO OFFLINE</div>
+        <div class="lab-badge">LISTO PARA GITHUB PAGES</div>
     </header>
 
     <div class="tabs">
-        <button class="tab-btn active" onclick="openTab('tab1', this)">1. Crear & Explicar Script</button>
-        <button class="tab-btn" onclick="openTab('tab2', this)">2. Cómo Lanzarlo (Paso a Paso)</button>
-        <button class="tab-btn" onclick="openTab('tab3', this)">3. Help: Glosario de Resultados</button>
-        <button class="tab-btn" onclick="openTab('tab4', this)">4. Analizador Automático de Salida</button>
+        <button type="button" class="tab-btn active" data-tab="tab1">1. Cómo lanzar un script y POR QUÉ</button>
+        <button type="button" class="tab-btn" data-tab="tab2">2. Comandos SOC & Explicador</button>
+        <button type="button" class="tab-btn" data-tab="tab3">3. Explicador de Resultados (Guía)</button>
+        <button type="button" class="tab-btn" data-tab="tab4">4. Analizador Automático de Salida</button>
     </div>
 
-    <!-- PESTAÑA 1: CONSTRUCTOR -->
+    <!-- PESTAÑA 1: PASOS PARA LANZAR UN SCRIPT Y POR QUÉ -->
     <div id="tab1" class="panel active">
-        <h2>🛠️ Paso 1: Construye el script y aprende qué hace cada instrucción</h2>
-        <p style="color: var(--muted);">Activa o desactiva los bloques de auditoría. El código fuente y la explicación técnica se actualizan al instante.</p>
-        
-        <div class="builder-grid">
-            <div>
-                <h3>Bloques de Triaje disponibles:</h3>
-                <label class="module-item">
-                    <input type="checkbox" id="chk1" checked onchange="updateScript()">
-                    <div>
-                        <strong>1. Identidad, Grupos y Privilegios</strong><br>
-                        <small style="color: var(--muted);">Verifica el usuario actual, nivel de integridad y privilegios del token.</small>
-                    </div>
-                </label>
-                <label class="module-item">
-                    <input type="checkbox" id="chk2" checked onchange="updateScript()">
-                    <div>
-                        <strong>2. Procesos en Rutas No Estándar</strong><br>
-                        <small style="color: var(--muted);">Detecta binarios ejecutándose desde AppData, Temp o ProgramData.</small>
-                    </div>
-                </label>
-                <label class="module-item">
-                    <input type="checkbox" id="chk3" checked onchange="updateScript()">
-                    <div>
-                        <strong>3. Conexiones de Red Activas (C2 Check)</strong><br>
-                        <small style="color: var(--muted);">Lista conexiones TCP establecidas e identifica el proceso dueño.</small>
-                    </div>
-                </label>
-                <label class="module-item">
-                    <input type="checkbox" id="chk4" checked onchange="updateScript()">
-                    <div>
-                        <strong>4. Persistencia (Arranque y Tareas)</strong><br>
-                        <small style="color: var(--muted);">Revisa claves Run y tareas programadas no pertenecientes a Microsoft.</small>
-                    </div>
-                </label>
-                <label class="module-item">
-                    <input type="checkbox" id="chk5" checked onchange="updateScript()">
-                    <div>
-                        <strong>5. Auditoría de Inicios de Sesión</strong><br>
-                        <small style="color: var(--muted);">Extrae eventos ID 4624 del visor de seguridad (accesos físicos vs remotos).</small>
-                    </div>
-                </label>
-                <button class="btn-primary" onclick="downloadScript()">⬇️ Descargar script listo (triaje_lab.ps1)</button>
-            </div>
+        <h2>🚀 Pasos obligatorios para lanzar un script y el motivo técnico de cada uno</h2>
+        <p style="color: var(--muted);">Un script es un archivo de texto con órdenes. Para que el sistema operativo lo ejecute sin bloquearlo ni fallar por falta de permisos, sigue esta secuencia:</p>
 
-            <div>
-                <h3>Código PowerShell (.ps1):</h3>
-                <div class="code-box">
+        <div class="os-filters" id="guideOsFilters">
+            <button type="button" class="os-btn active" data-guide="win">Windows (PowerShell .ps1)</button>
+            <button type="button" class="os-btn" data-guide="lin">Linux (Bash .sh)</button>
+            <button type="button" class="os-btn" data-guide="mac">macOS (Zsh / Bash .sh)</button>
+        </div>
+
+        <div id="guideContainer"></div>
+    </div>
+
+    <!-- PESTAÑA 2: CATÁLOGO DE COMANDOS SOC + EXPLICADOR INTERACTIVO -->
+    <div id="tab2" class="panel">
+        <h2>💻 Comandos Diarios SOC & Explicador de Sintaxis</h2>
+        <p style="color: var(--muted);">Escribe o pega cualquier comando para saber <strong>para qué sirve y qué significa cada parámetro</strong>, o explora los 21 comandos de Windows, Linux y macOS.</p>
+
+        <div class="inspector-box">
+            <label for="cmdInput" style="display: block; font-weight: bold; margin-bottom: 8px; color: var(--accent);">🔍 Analizar un comando (escríbelo o pulsa "Explicar partes" en cualquiera de la lista):</label>
+            <div class="input-row">
+                <input type="text" id="cmdInput" class="text-input" placeholder="Ej: Get-NetTCPConnection -State Established  o  ss -tulnp  o  lsof -i -P -n">
+                <button type="button" class="btn-action" id="btnExplainCmd">¿Para qué sirve?</button>
+            </div>
+            <div id="cmdExplainResult" class="explain-result"></div>
+        </div>
+
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 14px;">
+            <div class="os-filters" style="margin-bottom: 0;" id="catalogOsFilters">
+                <button type="button" class="os-btn active" data-os="ALL">Todos (21)</button>
+                <button type="button" class="os-btn" data-os="Windows">Windows (8)</button>
+                <button type="button" class="os-btn" data-os="Linux">Linux (7)</button>
+                <button type="button" class="os-btn" data-os="macOS">macOS (6)</button>
+            </div>
+            <input type="text" id="catalogSearch" class="text-input" style="max-width: 320px;" placeholder="Filtrar comando o uso...">
+        </div>
+
+        <div id="commandsCatalog"></div>
+    </div>
+
+    <!-- PESTAÑA 3: EXPLICADOR DE RESULTADOS (QUÉ DEVUELVE CADA COMANDO Y CÓMO INTERPRETARLO) -->
+    <div id="tab3" class="panel">
+        <h2>📖 Explicador de Resultados: Qué devuelve cada comando y cómo interpretarlo</h2>
+        <p style="color: var(--muted);">Consulta qué columnas o valores arroja cada comando SOC en pantalla, qué se considera <strong>comportamiento normal</strong> y qué es una <strong>alerta real (IoC)</strong>.</p>
+
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 16px;">
+            <div class="os-filters" style="margin-bottom: 0;" id="resultsOsFilters">
+                <button type="button" class="os-btn active" data-res-os="ALL">Todos</button>
+                <button type="button" class="os-btn" data-res-os="Windows">Windows</button>
+                <button type="button" class="os-btn" data-res-os="Linux">Linux</button>
+                <button type="button" class="os-btn" data-res-os="macOS">macOS</button>
+            </div>
+            <input type="text" id="resultsSearch" class="text-input" style="max-width: 340px;" placeholder="Buscar columna, valor o comando (ej. 4624, PID, ESTABLISHED)...">
+        </div>
+
+        <div id="resultsGuideList"></div>
+    </div>
+
+    <!-- PESTAÑA 4: ANALIZADOR AUTOMÁTICO DE SALIDA -->
+    <div id="tab4" class="panel">
+        <h2>📊 Analizador Automático de Salida de Consola</h2>
+        <p style="color: var(--muted);">Pega aquí el texto real que te ha devuelto tu terminal al ejecutar los comandos de Windows, Linux o macOS. Cada línea tendrá su explicación detallada debajo.</p>
+
+        <textarea id="logInput" placeholder="Pega aquí la salida de tu consola (ej. resultado de Get-NetTCPConnection, netstat -ano, Get-Process, ss -tulnp, auth.log, whoami /all...)"></textarea>
+
+        <div style="display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 18px;">
+            <button type="button" class="btn-action" id="btnAnalyzeLog">Analizar y Responder</button>
+            <button type="button" class="btn-secondary" id="btnSampleWin">Cargar Ejemplo Windows</button>
+            <button type="button" class="btn-secondary" id="btnSampleLin">Cargar Ejemplo Linux/macOS</button>
+            <button type="button" class="btn-secondary" id="btnClearLog">Limpiar</button>
+        </div>
+
+        <div id="logSummary" style="margin-bottom: 14px;"></div>
+        <div id="logResults"></div>
+    </div>
+</div>
+
+<script>
+    // ==========================================
+    // 1. GUÍA: PASOS Y POR QUÉ
+    // ==========================================
+    const executionGuides = {
+        win: [
+            {
+                num: 1,
+                title: "Guardar el archivo con extensión .ps1 (y codificación UTF-8)",
+                code: "triaje_soc.ps1",
+                why: "Windows identifica el motor que debe interpretar el archivo por su extensión. Si se guarda como .txt, el sistema lo abrirá en el Bloc de notas en lugar de ejecutarlo en PowerShell."
+            },
+            {
+                num: 2,
+                title: "Abrir PowerShell como Administrador",
+                code: "Clic derecho en Inicio > Terminal (Administrador) o Windows PowerShell (Admin)",
+                why: "En un triaje SOC necesitas leer eventos de seguridad (ID 4624), rutas de procesos del sistema y tareas programadas. Sin elevación (UAC), Windows oculta estos datos o devuelve 'Acceso denegado'."
+            },
+            {
+                num: 3,
+                title: "Ubicarse en la ruta exacta donde está guardado el script",
+                code: 'cd "$env:USERPROFILE\\Downloads"',
+                why: "La consola abre por defecto en C:\\Windows\\System32. Si lanzas el script sin moverte a su carpeta (o sin indicar la ruta completa), PowerShell no lo encontrará."
+            },
+            {
+                num: 4,
+                title: "Lanzar el script saltando el bloqueo solo para esa ventana (.\\)",
+                code: "powershell.exe -ExecutionPolicy Bypass -Scope Process -File .\\triaje_soc.ps1",
+                why: "1) Windows trae la política 'Restricted' por defecto para evitar que un usuario ejecute malware con doble clic. '-ExecutionPolicy Bypass -Scope Process' levanta ese bloqueo únicamente mientras esa ventana esté abierta.\n2) El prefijo '.\\' es obligatorio por seguridad: obliga a PowerShell a ejecutar el archivo de la carpeta actual y evita que ejecute por error otro programa con el mismo nombre oculto en el PATH del sistema."
+            }
+        ],
+        lin: [
+            {
+                num: 1,
+                title: "Guardar el archivo con extensión .sh y cabecera Shebang",
+                code: "#!/bin/bash\nss -tulnp\nps auxf",
+                why: "La primera línea ('#!/bin/bash', llamada Shebang) indica al kernel de Linux qué intérprete debe leer las instrucciones del archivo."
+            },
+            {
+                num: 2,
+                title: "Asignar permiso de ejecución al archivo (chmod +x)",
+                code: "chmod +x triaje_soc.sh",
+                why: "Por seguridad, todo archivo recién creado o descargado en Linux nace únicamente con permisos de lectura y escritura (rw-). Sin el bit de ejecución (+x), el sistema rechaza lanzarlo como programa."
+            },
+            {
+                num: 3,
+                title: "Ejecutar con privilegios de superusuario (sudo) y ruta local (./)",
+                code: "sudo ./triaje_soc.sh",
+                why: "1) 'sudo' es necesario porque comandos como 'ss -tulnp' (para ver el nombre del proceso dueño de cada puerto) o la lectura de '/var/log/auth.log' requieren permisos de root.\n2) './' indica explícitamente 'en el directorio actual', ya que Linux nunca busca ejecutables en la carpeta actual por defecto para evitar suplantación de comandos."
+            }
+        ],
+        mac: [
+            {
+                num: 1,
+                title: "Guardar el script .sh y quitar el atributo de cuarentena si fue descargado",
+                code: "xattr -d com.apple.quarantine triaje_soc.sh",
+                why: "macOS (Gatekeeper) marca los archivos descargados de internet con un atributo extendido de cuarentena que puede bloquear su ejecución."
+            },
+            {
+                num: 2,
+                title: "Conceder permiso de ejecución",
+                code: "chmod +x triaje_soc.sh",
+                why: "Al igual que en Linux, macOS requiere habilitar explícitamente el permiso de ejecución en los metadatos del fichero."
+            },
+            {
+                num: 3,
+                title: "Lanzar el script con sudo",
+                code: "sudo ./triaje_soc.sh",
+                why: "Herramientas como 'lsof -i -P -n' solo muestran las conexiones de red de tu propio usuario si se lanzan sin 'sudo'; con 'sudo' ves las conexiones de todos los procesos y demonios del sistema."
+            }
+        ]
+    };
+
+    // ==========================================
+    // 2. CATÁLOGO COMPLETO DE COMANDOS SOC + EXPLICACIÓN DE RESULTADOS
+    // ==========================================
+    const socCommands = [
+        {
+            os: "Windows",
+            shell: "PowerShell",
+            cmd: "Get-NetTCPConnection -State Established",
+            use: "Lista todas las conexiones de red activas y el PID propietario.",
+            breakdown: [
+                ["Get-NetTCPConnection", "Consulta la tabla de conexiones TCP activas en Windows."],
+                ["-State Established", "Filtra solo las conexiones ya establecidas (descarta puertos en escucha o cerrándose)."],
+                ["OwningProcess", "Columna que indica el PID del proceso que mantiene abierta esa comunicación."]
+            ],
+            resultColumns: "LocalAddress, LocalPort, RemoteAddress, RemotePort, State (Established), AppliedSetting / OwningProcess.",
+            resultNormal: "Navegadores (Chrome, Edge), clientes de correo, Teams o servicios de actualización conectando a puertos 80/443 de proveedores conocidos.",
+            resultAlert: "Intérpretes (powershell.exe, cmd.exe, rundll32.exe, mshta.exe) con conexiones salientes a IPs públicas desconocidas o puertos no estándar (4444, 8080, 1337)."
+        },
+        {
+            os: "Windows",
+            shell: "PowerShell",
+            cmd: "Get-Process | Select-Object Name,Id,Path",
+            use: "Muestra los procesos activos junto con la ruta exacta de su ejecutable.",
+            breakdown: [
+                ["Get-Process", "Obtiene todos los procesos en ejecución en memoria."],
+                ["| (Pipe)", "Envía el resultado del primer comando al siguiente."],
+                ["Select-Object Name,Id,Path", "Muestra únicamente el nombre, el PID y la ruta en disco."]
+            ],
+            resultColumns: "Name (nombre del proceso), Id (PID numérico), Path (ruta completa del .exe en disco).",
+            resultNormal: "Rutas dentro de C:\\Windows\\System32, C:\\Program Files o C:\\Program Files (x86).",
+            resultAlert: "Procesos ejecutándose desde C:\\Users\\<usuario>\\AppData\\Local\\Temp, C:\\ProgramData o C:\\Users\\Public, o nombres que imitan procesos legítimos (ej. svch0st.exe)."
+        },
+        {
+            os: "Windows",
+            shell: "PowerShell Admin",
+            cmd: "Get-WinEvent -FilterHashtable @{LogName='Security';ID=4624} -MaxEvents 10 -ErrorAction SilentlyContinue",
+            use: "Extrae los últimos 10 inicios de sesión exitosos sin mostrar errores si está vacío.",
+            breakdown: [
+                ["Get-WinEvent", "Lee los registros del Visor de Eventos de Windows."],
+                ["LogName='Security';ID=4624", "Filtra el registro de Seguridad por el Event ID 4624 (Inicio de sesión correcto)."],
+                ["-MaxEvents 10", "Limita la salida a los 10 eventos más recientes."],
+                ["-ErrorAction SilentlyContinue", "Evita mensajes rojos en consola si no hay eventos coincidentes."]
+            ],
+            resultColumns: "TimeCreated (fecha/hora), Id (4624), Message (incluye Account Name, Logon Type y Source Network Address).",
+            resultNormal: "Logon Type 2 (inicio local con teclado) o Logon Type 5 (inicio de servicio del sistema) en horarios habituales.",
+            resultAlert: "Logon Type 10 (Escritorio Remoto / RDP) o Logon Type 3 (acceso por red/SMB) fuera de horario laboral o desde una IP externa/no autorizada."
+        },
+        {
+            os: "Windows",
+            shell: "PowerShell",
+            cmd: 'Get-ScheduledTask | Where-Object {$_.State -ne "Disabled"}',
+            use: "Lista las tareas programadas activas para detectar mecanismos de persistencia.",
+            breakdown: [
+                ["Get-ScheduledTask", "Enumera todas las tareas registradas en el Programador de Tareas."],
+                ['Where-Object {$_.State -ne "Disabled"}', "Filtra dejando solo las tareas habilitadas ('Ready' o 'Running')."]
+            ],
+            resultColumns: "TaskPath (carpeta de la tarea), TaskName (nombre), State (Ready / Running).",
+            resultNormal: "Tareas alojadas bajo \\Microsoft\\Windows\\... o software corporativo conocido (ej. GoogleUpdate, Adobe).",
+            resultAlert: "Tareas en la raíz (\\) con nombres aleatorios o genéricos que lanzan powershell.exe -enc, cmd.exe o scripts en carpetas de usuario."
+        },
+        {
+            os: "Windows",
+            shell: "PowerShell",
+            cmd: "Get-CimInstance Win32_StartupCommand | Select-Object Name,Command,Location",
+            use: "Muestra todos los programas configurados para arrancar con Windows.",
+            breakdown: [
+                ["Get-CimInstance Win32_StartupCommand", "Consulta vía WMI/CIM las entradas de autoarranque."],
+                ["Select-Object Name,Command,Location", "Muestra el nombre, el comando exacto que se lanza y la clave de registro o carpeta donde reside."]
+            ],
+            resultColumns: "Name (nombre de la entrada), Command (ruta + argumentos que se ejecutan), Location (HKCU\\...\\Run, HKLM\\...\\Run o carpeta Startup).",
+            resultNormal: "Agentes de seguridad (EDR/Antivirus), OneDrive o utilidades de controladores instaladas en Program Files.",
+            resultAlert: "Entradas en HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run apuntando a scripts (.vbs, .bat, .ps1) o ejecutables en AppData/Temp."
+        },
+        {
+            os: "Windows",
+            shell: "PowerShell",
+            cmd: "Get-DnsClientCache",
+            use: "Muestra la caché DNS local para ver qué dominios ha consultado el equipo.",
+            breakdown: [
+                ["Get-DnsClientCache", "Lista las resoluciones de nombres almacenadas temporalmente en el cliente DNS de Windows."]
+            ],
+            resultColumns: "Entry / Name (dominio consultado), RecordType (A, AAAA, CNAME), Status, Data (IP resuelta).",
+            resultNormal: "Dominios de microsoft.com, windowsupdate.com, servicios corporativos o webs visitadas por el usuario.",
+            resultAlert: "Dominios recién creados, con nombres aleatorios generados por algoritmo (DGA), DNS dinámicos (.duckdns.org, .no-ip.com) o dominios de descarga de herramientas ofensivas."
+        },
+        {
+            os: "Windows",
+            shell: "CMD / PowerShell",
+            cmd: "netstat -ano",
+            use: "Lista conexiones y puertos abiertos junto con el PID del proceso.",
+            breakdown: [
+                ["-a", "Muestra todas las conexiones activas y puertos en escucha (LISTENING)."],
+                ["-n", "Muestra direcciones IP y puertos en formato numérico."],
+                ["-o", "Incluye la columna PID (identificador del proceso dueño de cada socket)."]
+            ],
+            resultColumns: "Proto (TCP/UDP), Local Address, Foreign Address, State (LISTENING, ESTABLISHED, TIME_WAIT), PID.",
+            resultNormal: "Puertos estándar en 127.0.0.1 o conexiones ESTABLISHED hacia IPs conocidas asociadas a navegadores.",
+            resultAlert: "Puertos altos en estado LISTENING sobre 0.0.0.0 (expuestos a toda la red) o sesiones ESTABLISHED vinculadas al PID de un proceso sospechoso."
+        },
+        {
+            os: "Windows",
+            shell: "CMD / PowerShell",
+            cmd: "tasklist /svc",
+            use: "Muestra cada proceso activo y los servicios de Windows que ejecuta.",
+            breakdown: [
+                ["tasklist", "Lista los procesos en ejecución con su PID."],
+                ["/svc", "Desglosa qué servicios internos están alojados dentro de cada proceso."]
+            ],
+            resultColumns: "Image Name (ejecutable), PID, Services (lista de servicios alojados o 'N/A' si no es un servicio).",
+            resultNormal: "Múltiples instancias de svchost.exe conteniendo servicios legítimos de Windows (Dhcp, Dnscache, EventLog, WinDefend).",
+            resultAlert: "Un proceso llamado svchost.exe que muestra 'N/A' en la columna Services (un svchost real siempre aloja servicios) o servicios con nombres aleatorios."
+        },
+        {
+            os: "Windows",
+            shell: "CMD / PowerShell",
+            cmd: "whoami /all",
+            use: "Comprueba los permisos, grupos y privilegios del usuario actual.",
+            breakdown: [
+                ["whoami", "Muestra el dominio y nombre del usuario activo."],
+                ["/all", "Devuelve el SID, grupos, nivel de integridad y privilegios del token."]
+            ],
+            resultColumns: "User Information (Usuario y SID), Group Information (Grupos y Mandatory Label), Privileges Information (Privilegios y estado Enabled/Disabled).",
+            resultNormal: "Usuario estándar con 'Medium Mandatory Level' y privilegios básicos (como SeChangeNotifyPrivilege).",
+            resultAlert: "'High Mandatory Level' o 'NT AUTHORITY\\SYSTEM', o privilegios como SeDebugPrivilege / SeImpersonatePrivilege habilitados en una cuenta que no debería tenerlos."
+        },
+        {
+            os: "Linux",
+            shell: "Bash",
+            cmd: "ss -tulnp",
+            use: "Muestra puertos abiertos, conexiones activas y el proceso (PID) asociado.",
+            breakdown: [
+                ["-t -u", "Sockets TCP (-t) y UDP (-u)."],
+                ["-l -n", "Puertos en escucha (-l) en formato numérico (-n)."],
+                ["-p", "Nombre del proceso y PID (requiere sudo)."]
+            ],
+            resultColumns: "Netid (tcp/udp), State (LISTEN/ESTAB), Local Address:Port, Peer Address:Port, Process (nombre, pid, fd).",
+            resultNormal: "Servicios esperados escuchando en 127.0.0.1 o puertos estándar como 22 (sshd) o 80/443 en servidores web.",
+            resultAlert: "Reverse shells o backdoors escuchando en 0.0.0.0:<puerto> asociados a bash, sh, python, perl o netcat (nc)."
+        },
+        {
+            os: "Linux",
+            shell: "Bash",
+            cmd: "ps auxf",
+            use: "Lista todos los procesos en árbol para detectar procesos hijos anómalos.",
+            breakdown: [
+                ["a u x", "Todos los procesos del sistema con usuario, CPU, RAM y comando."],
+                ["f (forest)", "Dibuja la relación padre-hijo mediante sangrías y líneas."]
+            ],
+            resultColumns: "USER, PID, %CPU, %MEM, TTY, STAT, START, TIME, COMMAND (en estructura jerárquica).",
+            resultNormal: "Procesos del kernel entre corchetes [kthreadd] y servicios lanzados por systemd.",
+            resultAlert: "Un servidor web (www-data: apache2/nginx) o base de datos generando procesos hijos interactivos como /bin/sh, /bin/bash, curl o wget (indicio de RCE / Webshell)."
+        },
+        {
+            os: "Linux",
+            shell: "Bash",
+            cmd: "last -n 15",
+            use: "Muestra los últimos 15 inicios de sesión en el sistema junto con la IP de origen.",
+            breakdown: [
+                ["last -n 15", "Lee /var/log/wtmp y muestra las últimas 15 sesiones registradas."]
+            ],
+            resultColumns: "Usuario, Terminal (tty1 consola local / pts/0 sesión remota SSH), IP origen, Fecha/hora y Duración.",
+            resultNormal: "Accesos de administradores conocidos desde IPs internas o VPN corporativa.",
+            resultAlert: "Inicios de sesión exitosos como 'root' desde IPs públicas desconocidas o en horas intempestivas."
+        },
+        {
+            os: "Linux",
+            shell: "Bash",
+            cmd: "who -a",
+            use: "Indica qué usuarios tienen una sesión activa en este preciso momento.",
+            breakdown: [
+                ["who -a", "Muestra usuarios conectados en tiempo real y su terminal/IP."]
+            ],
+            resultColumns: "Nombre de usuario, terminal (pts/X), fecha/hora de conexión, PID de la sesión e IP remota entre paréntesis.",
+            resultNormal: "Únicamente tu propia sesión de laboratorio o administración.",
+            resultAlert: "Sesiones activas simultáneas de otro usuario o desde una IP externa mientras estás investigando el equipo."
+        },
+        {
+            os: "Linux",
+            shell: "Bash",
+            cmd: "find /tmp /var/tmp /dev/shm -type f -ls",
+            use: "Busca binarios o scripts ocultos en carpetas temporales habituales de malware.",
+            breakdown: [
+                ["/tmp /var/tmp /dev/shm", "Rutas temporales escribibles por todos los usuarios (/dev/shm está en RAM)."],
+                ["-type f -ls", "Lista ficheros regulares con permisos, dueño, tamaño y fecha."]
+            ],
+            resultColumns: "Inodo, permisos (-rwxr-xr-x), propietario, grupo, tamaño en bytes, fecha y ruta completa.",
+            resultNormal: "Carpeta vacía o archivos temporales de sistema sin permisos de ejecución (rw-------).",
+            resultAlert: "Archivos con permisos de ejecución (-rwx...), nombres ocultos empezando por punto (ej. .xmrig, .payload) o binarios ELF recién creados."
+        },
+        {
+            os: "Linux",
+            shell: "Bash",
+            cmd: 'grep -iE "failed|invalid|error" /var/log/auth.log | tail -n 20',
+            use: "Extrae los últimos 20 intentos fallidos de acceso o errores de autenticación.",
+            breakdown: [
+                ['grep -iE "failed|invalid|error"', "Filtra líneas de fallo de autenticación."],
+                ["/var/log/auth.log", "Log de autenticación en Linux."]
+            ],
+            resultColumns: "Timestamp, hostname, servicio (sshd, sudo, su), usuario probado e IP de origen.",
+            resultNormal: "Algún fallo aislado de un usuario que olvidó su contraseña.",
+            resultAlert: "Decenas de líneas consecutivas por segundo probando usuarios como root, admin, test o ubuntu desde la misma IP (ataque de fuerza bruta SSH)."
+        },
+        {
+            os: "Linux",
+            shell: "Bash",
+            cmd: "crontab -l",
+            use: "Revisa las tareas programadas del usuario actual en busca de persistencia.",
+            breakdown: [
+                ["crontab -l", "Muestra las entradas cron del usuario actual."]
+            ],
+            resultColumns: "5 campos de tiempo (minuto hora día mes día_semana) seguidos del comando a ejecutar.",
+            resultNormal: "'no crontab for <usuario>' o tareas de respaldo/mantenimiento documentadas.",
+            resultAlert: "Líneas con '@reboot' o ejecución cada minuto (* * * * *) descargando scripts con curl/wget | bash o ejecutando binarios en /tmp."
+        },
+        {
+            os: "macOS",
+            shell: "Zsh / Bash",
+            cmd: "lsof -i -P -n",
+            use: "Lista todas las conexiones de red activas y qué aplicación las está generando.",
+            breakdown: [
+                ["lsof -i -P -n", "Lista sockets de red con puertos e IPs numéricas."]
+            ],
+            resultColumns: "COMMAND (app), PID, USER, FD, TYPE (IPv4/IPv6), NODE (TCP/UDP), NAME (IP_local:puerto -> IP_remota:puerto (ESTADO)).",
+            resultNormal: "Safari, Chrome, mDNSResponder o servicios de Apple (apsd) en estado ESTABLISHED o LISTEN.",
+            resultAlert: "Procesos de terminal (bash, zsh, python, curl, osascript) manteniendo conexiones ESTABLISHED hacia servidores externos."
+        },
+        {
+            os: "macOS",
+            shell: "Zsh / Bash",
+            cmd: "ps aux",
+            use: "Muestra todos los procesos en ejecución y su ruta completa en el sistema.",
+            breakdown: [
+                ["ps aux", "Lista todos los procesos activos y su ruta en COMMAND."]
+            ],
+            resultColumns: "USER, PID, %CPU, %MEM, VSZ, RSS, TT, STAT, STARTED, TIME, COMMAND.",
+            resultNormal: "Procesos en /System/Library/, /usr/sbin/ o /Applications/.",
+            resultAlert: "Procesos ejecutándose desde /Users/<usuario>/Library/, /tmp o /Users/Shared/, o comandos con cadenas codificadas en Base64."
+        },
+        {
+            os: "macOS",
+            shell: "Zsh / Bash",
+            cmd: "launchctl list",
+            use: "Enumera los servicios y demonios en ejecución para detectar persistencia.",
+            breakdown: [
+                ["launchctl list", "Consulta los agentes y demonios cargados en launchd."]
+            ],
+            resultColumns: "PID (o '-' si no está corriendo en este instante), Status (código de salida, 0 = sin error), Label (identificador del servicio).",
+            resultNormal: "Etiquetas que empiezan por com.apple.* o fabricantes conocidos (com.microsoft.*, com.google.*).",
+            resultAlert: "Etiquetas con nombres sospechosos, aleatorios o imitando procesos de Apple (ej. com.apple.update.plist no oficial)."
+        },
+        {
+            os: "macOS",
+            shell: "Zsh / Bash",
+            cmd: "ls -la ~/Library/LaunchAgents /Library/LaunchDaemons",
+            use: "Revisa los directorios donde el malware suele instalar agentes de inicio.",
+            breakdown: [
+                ["ls -la ...", "Lista ficheros .plist de autoarranque en usuario y sistema."]
+            ],
+            resultColumns: "Permisos, propietario, tamaño, fecha de modificación y nombre del archivo .plist.",
+            resultNormal: "Archivos .plist pertenecientes a software instalado legítimamente en el Mac.",
+            resultAlert: "Archivos .plist creados recientemente que apuntan a scripts ocultos o binarios en carpetas temporales del usuario."
+        },
+        {
+            os: "macOS",
+            shell: "Zsh / Bash",
+            cmd: 'log show --predicate \'eventMessage contains "Authentication"\' --last 30m',
+            use: "Consulta los registros de autenticación de los últimos 30 minutos.",
+            breakdown: [
+                ["log show --predicate ...", "Filtra eventos de autenticación en Unified Logging."]
+            ],
+            resultColumns: "Timestamp, Thread, Type (Default/Error), Activity, PID, Proceso y Mensaje de autenticación.",
+            resultNormal: "Autenticaciones exitosas del usuario propietario al desbloquear pantalla o usar sudo.",
+            resultAlert: "Múltiples fallos de autenticación consecutivos o intentos de acceso remoto no reconocidos."
+        },
+        {
+            os: "macOS",
+            shell: "Zsh / Bash",
+            cmd: "last -15",
+            use: "Muestra el historial reciente de inicios de sesión y reinicios del equipo.",
+            breakdown: [
+                ["last -15", "Muestra las últimas 15 sesiones en macOS."]
+            ],
+            resultColumns: "Usuario, terminal (console = interfaz gráfica local, ttys000 = terminal/SSH), IP (si es remoto), fecha y duración.",
+            resultNormal: "Sesiones locales en 'console' del usuario habitual.",
+            resultAlert: "Sesiones remotas (con dirección IP) o reinicios inesperados del sistema fuera de horario."
+        }
+    ];
+
+    // ==========================================
+    // LÓGICA DE NAVEGACIÓN
+    // ==========================================
+    document.querySelectorAll('.tab-btn[data-tab]').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const tabId = btn.getAttribute('data-tab');
+            document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+            document.querySelectorAll('.tab-btn[data-tab]').forEach(b => b.classList.remove('active'));
+            document.getElementById(tabId).classList.add('active');
+            btn.classList.add('active');
+        });
+    });
+
+    // ==========================================
+    // PESTAÑA 1: GUÍA DE EJECUCIÓN
+    // ==========================================
+    function renderGuide(osKey) {
+        const steps = executionGuides[osKey] || executionGuides.win;
+        const container = document.getElementById('guideContainer');
+        container.innerHTML = steps.map(s => `
+            <div class="step-card">
+                <div class="step-num">${s.num}</div>
+                <div style="flex: 1;">
+                    <strong style="font-size: 1.05rem;">${escapeHtml(s.title)}</strong>
+                    <div class="code-box">
+                        <button type="button" class="copy-btn" data-copy-text="${escapeAttr(s.code)}">Copiar</button>
+                        <pre>${escapeHtml(s.code)}</pre>
+                    </div>
+                    <div class="why-box">
+                        <strong>¿Por qué se hace este paso?</strong><br>
+                        ${escapeHtml(s.why).replace(/\n/g, '<br>')}
+                    </div>
+                </div>
+            </div>
+        `).join('');
+        attachCopyListeners();
+    }
+
+    document.querySelectorAll('#guideOsFilters .os-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            document.querySelectorAll('#guideOsFilters .os-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            renderGuide(btn.getAttribute('data-guide'));
+        });
+    });
+
+    // ==========================================
+    // PESTAÑA 2: CATÁLOGO DE COMANDOS SOC
+    // ==========================================
+    let currentCatalogOS = "ALL";
+
+    function renderCatalog() {
+        const search = document.getElementById('catalogSearch').value.toLowerCase();
+        const filtered = socCommands.filter(item => {
+            const matchOS = currentCatalogOS === "ALL" || item.os === currentCatalogOS;
+            const matchText = item.cmd.toLowerCase().includes(search) || item.use.toLowerCase().includes(search) || item.os.toLowerCase().includes(search);
+            return matchOS && matchText;
+        });
+
+        const container = document.getElementById('commandsCatalog');
+        if (filtered.length === 0) {
+            container.innerHTML = `<p style="color: var(--muted);">No hay comandos que coincidan con el filtro.</p>`;
+            return;
+        }
+
+        container.innerHTML = filtered.map(item => {
+            const osClass = item.os === "Windows" ? "os-win" : (item.os === "Linux" ? "os-lin" : "os-mac");
+            return `
+                <div class="cmd-card">
+                    <div class="cmd-header">
+                        <div>
+                            <span class="os-tag ${osClass}">${item.os} · ${item.shell}</span>
+                            <span style="margin-left: 8px; color: #e2e8f0; font-size: 0.94rem;">${escapeHtml(item.use)}</span>
+                        </div>
+                        <button type="button" class="os-btn" data-explain-cmd="${escapeAttr(item.cmd)}">Explicar partes</button>
+                    </div>
+                    <div class="code-box">
+                        <button type="button" class="copy-btn" data-copy-text="${escapeAttr(item.cmd)}">Copiar</button>
+                        <pre>${escapeHtml(item.cmd)}</pre>
+                    </div>
+                </div>
+            `;
+        }).join('');
+
+        attachCopyListeners();
+        document.querySelectorAll('[data-explain-cmd]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const cmd = btn.getAttribute('data-explain-cmd');
+                document.getElementById('cmdInput').value = cmd;
+                explainCommand(cmd);
+                document.querySelector('.inspector-box').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            });
+        });
+    }
+
+    document.querySelectorAll('#catalogOsFilters .os-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            document.querySelectorAll('#catalogOsFilters .os-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            currentCatalogOS = btn.getAttribute('data-os');
+            renderCatalog();
+        });
+    });
+
+    document.getElementById('catalogSearch').addEventListener('input', renderCatalog);
+
+    function explainCommand(rawCmd) {
+        const input = (rawCmd || document.getElementById('cmdInput').value).trim();
+        const box = document.getElementById('cmdExplainResult');
+        if (!input) {
+            box.style.display = "block";
+            box.innerHTML = "Escribe o pega un comando en la caja superior para desglosarlo.";
+            return;
+        }
+
+        const lower = input.toLowerCase();
+        const exact = socCommands.find(c => c.cmd.toLowerCase() === lower) ||
+                      socCommands.find(c => lower.includes(c.cmd.split(' ')[0].toLowerCase()) && c.cmd.split(' ')[0].length > 2);
+
+        if (exact) {
+            box.style.display = "block";
+            box.innerHTML = `
+                <strong style="color: var(--success);">✅ Función principal (${exact.os} - ${exact.shell}):</strong> ${escapeHtml(exact.use)}
+                <ul class="token-list">
+                    ${exact.breakdown.map(b => `<li><code>${escapeHtml(b[0])}</code>: ${escapeHtml(b[1])}</li>`).join('')}
+                </ul>
+                <div style="margin-top: 10px; font-size: 0.88rem; color: #cbd5e1;">
+                    <strong>📊 Qué buscar en su resultado:</strong> ${escapeHtml(exact.resultAlert)}
+                </div>
+            `;
+            return;
+        }
+
+        const hints = [];
+        if (lower.includes("|")) hints.push(["| (Pipe)", "Conecta la salida de un comando con la entrada del siguiente para filtrar o dar formato."]);
+        if (lower.includes("select-object") || lower.includes("select ")) hints.push(["Select-Object", "Filtra únicamente las columnas o propiedades que te interesan ver."]);
+        if (lower.includes("where-object") || lower.includes("where ")) hints.push(["Where-Object", "Aplica una condición lógica para descartar ruido y quedarte solo con lo sospechoso."]);
+        if (lower.includes("grep")) hints.push(["grep", "Filtra líneas de texto que coincidan con un patrón o palabra clave."]);
+        if (lower.includes("sudo")) hints.push(["sudo", "Ejecuta la instrucción con privilegios de administrador (root)."]);
+        if (lower.includes("find")) hints.push(["find", "Busca archivos o directorios en una ruta según tipo, fecha o permisos."]);
+
+        box.style.display = "block";
+        if (hints.length > 0) {
+            box.innerHTML = `
+                <strong style="color: var(--accent);">ℹ️ Desglose detectado del comando:</strong>
+                <ul class="token-list">
+                    ${hints.map(h => `<li><code>${escapeHtml(h[0])}</code>: ${escapeHtml(h[1])}</li>`).join('')}
+                </ul>
+            `;
+        } else {
+            box.innerHTML = `<strong>ℹ️ Comando personalizado:</strong> Prueba a buscar palabras clave como <code>netstat</code>, <code>ss</code>, <code>ps</code>, <code>Get-Process</code> o <code>Get-WinEvent</code> en el filtro inferior para ver su equivalente SOC.`;
+        }
+    }
+
+    document.getElementById('btnExplainCmd').addEventListener('click', () => explainCommand());
+
+    // ==========================================
+    // PESTAÑA 3: EXPLICADOR DE RESULTADOS (GUÍA POR COMANDO)
+    // ==========================================
+    let currentResultsOS = "ALL";
+
+    function renderResultsGuide() {
+        const search = document.getElementById('resultsSearch').value.toLowerCase();
+        const filtered = socCommands.filter(item => {
+            const matchOS = currentResultsOS === "ALL" || item.os === currentResultsOS;
+            const matchText = item.cmd.toLowerCase().includes(search) ||
+                              item.resultColumns.toLowerCase().includes(search) ||
+                              item.resultNormal.toLowerCase().includes(search) ||
+                              item.resultAlert.toLowerCase().includes(search);
+            return matchOS && matchText;
+        });
+
+        const container = document.getElementById('resultsGuideList');
+        if (filtered.length === 0) {
+            container.innerHTML = `<p style="color: var(--muted);">No hay resultados que coincidan con tu búsqueda.</p>`;
+            return;
+        }
+
+        container.innerHTML = filtered.map(item => {
+            const osClass = item.os === "Windows" ? "os-win" : (item.os === "Linux" ? "os-lin" : "os-mac");
+            return `
+                <div class="res-card">
+                    <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;">
+                        <code style="color: var(--accent); font-size: 0.98rem; font-weight: bold;">${escapeHtml(item.cmd)}</code>
+                        <span class="os-tag ${osClass}">${item.os}</span>
+                    </div>
+                    <div class="res-grid">
+                        <div class="res-col">
+                            <h4 style="color: var(--accent);">📋 Qué campos devuelve</h4>
+                            <div>${escapeHtml(item.resultColumns)}</div>
+                        </div>
+                        <div class="res-col">
+                            <h4 style="color: var(--success);">✅ Qué es normal</h4>
+                            <div>${escapeHtml(item.resultNormal)}</div>
+                        </div>
+                        <div class="res-col">
+                            <h4 style="color: var(--danger);">🚨 Qué es sospechoso (IoC)</h4>
+                            <div>${escapeHtml(item.resultAlert)}</div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }).join('');
+    }
+
+    document.querySelectorAll('#resultsOsFilters .os-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            document.querySelectorAll('#resultsOsFilters .os-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            currentResultsOS = btn.getAttribute('data-res-os');
+            renderResultsGuide();
+        });
+    });
+
+    document.getElementById('resultsSearch').addEventListener('input', renderResultsGuide);
+
+    // ==========================================
+    // PESTAÑA 4: ANALIZADOR AUTOMÁTICO DE SALIDA (EXPLICACIÓN COMPLETA POR LÍNEA)
+    // ==========================================
+    function explainServiceByPort(port) {
+        const p = parseInt(port, 10);
+        const map = {
+            21: "FTP (transferencia de archivos sin cifrar)",
+            22: "SSH (administración remota cifrada)",
+            23: "Telnet (acceso remoto inseguro)",
+            25: "SMTP (envío de correo)",
+            53: "DNS (resolución de nombres)",
+            80: "HTTP (tráfico web sin cifrar)",
+            135: "RPC de Windows",
+            139: "NetBIOS / compartición en red local",
+            443: "HTTPS (tráfico web / API / nube cifrado TLS)",
+            445: "SMB (carpetas compartidas de Windows; vigilar movimiento lateral)",
+            3389: "RDP (Escritorio Remoto de Windows)",
+            4444: "Puerto clásico de shells reversas (Metasploit / Netcat)",
+            5985: "WinRM HTTP (administración remota PowerShell)",
+            5986: "WinRM HTTPS (administración remota PowerShell)",
+            8080: "Proxy HTTP / servidor web alternativo"
+        };
+        return map[p] || (p >= 49152 ? `puerto efímero/dinámico del cliente (${p})` : `puerto ${p}`);
+    }
+
+    function isPrivateIP(ip) {
+        return /^(10\.|127\.|192\.168\.|172\.(1[6-9]|2[0-9]|3[0-1])\.|0\.0\.0\.0|::1|::)/.test(ip);
+    }
+
+    function analyzeTerminalOutput() {
+        const raw = document.getElementById('logInput').value.trim();
+        const summaryDiv = document.getElementById('logSummary');
+        const resultsDiv = document.getElementById('logResults');
+
+        if (!raw) {
+            summaryDiv.innerHTML = `<div class="log-line log-warn">Pega primero la salida de consola que quieres interpretar.</div>`;
+            resultsDiv.innerHTML = "";
+            return;
+        }
+
+        const lines = raw.split(/\r?\n/).filter(l => l.trim() !== "");
+        let crit = 0, warn = 0, info = 0;
+
+        // Detección global del tipo de salida pegada
+        let globalContext = "";
+        if (raw.includes("LocalAddress") && raw.includes("RemoteAddress")) {
+            globalContext = `
+                <div class="summary-card">
+                    <h3>📌 Estás viendo la salida de <code>Get-NetTCPConnection</code> (Windows PowerShell)</h3>
+                    <div style="font-size: 0.9rem; color: #e2e8f0;">
+                        Cada fila representa una conexión de red activa en tu equipo:<br>
+                        • <strong>LocalAddress / LocalPort:</strong> La IP interna de tu PC y el puerto temporal que abrió tu sistema.<br>
+                        • <strong>RemoteAddress / RemotePort:</strong> El servidor externo al que estás conectado y el servicio (ej. <code>443</code> = HTTPS cifrado).<br>
+                        • <strong>State (Established):</strong> La conexión está activa e intercambiando datos en este momento.<br>
+                        • <strong>AppliedSetting (Internet):</strong> Windows aplica el perfil de red estándar de Internet.<br>
+                        <em>💡 Consejo SOC:</em> Para saber <strong>qué programa exacto</strong> abrió cada una de estas conexiones, ejecuta: <code>Get-NetTCPConnection -State Established | Select-Object RemoteAddress,RemotePort,OwningProcess,@{N='Proceso';E={(Get-Process -Id $_.OwningProcess).Name}}</code>
+                    </div>
+                </div>
+            `;
+        }
+
+        const html = lines.map(line => {
+            const trimmed = line.trim();
+            const l = trimmed.toLowerCase();
+            let level = "log-ok";
+            let answer = "";
+
+            // 1. Separadores visuales (-----)
+            if (/^[-\s=]+$/.test(trimmed)) {
+                level = "log-ok";
+                answer = "Línea separadora de tabla generada por PowerShell.";
+                info++;
+            }
+            // 2. Cabeceras de tabla
+            else if (l.includes("localaddress") && l.includes("remoteaddress")) {
+                level = "log-ok";
+                answer = "Cabecera de columnas: IP Local | Puerto Local | IP Remota | Puerto Remoto | Estado | Perfil de red.";
+                info++;
+            }
+            else if ((l.includes("proto") && l.includes("foreign address")) || (l.includes("netid") && l.includes("peer address"))) {
+                level = "log-ok";
+                answer = "Cabecera de tabla de conexiones de red (Protocolo, Dirección Local, Dirección Remota, Estado y Proceso/PID).";
+                info++;
+            }
+            // 3. Privilegios críticos / SYSTEM / root
+            else if (l.includes("sedebugprivilege") || l.includes("seimpersonateprivilege") || l.includes("nt authority\\system") || l.includes("uid=0(root)")) {
+                level = "log-danger";
+                answer = "🚨 ALERTA CRÍTICA: Privilegios máximos detectados (SYSTEM / root / suplantación de token). Si no es una sesión administrativa autorizada, indica riesgo de escalada de privilegios.";
+                crit++;
+            }
+            // 4. Intérpretes con conexión de red (C2)
+            else if ((l.includes("powershell") || l.includes("cmd.exe") || l.includes("rundll32") || l.includes("mshta") || l.includes("nc ") || l.includes("python") || l.includes("curl")) && (l.includes("established") || l.includes("estab") || /\b\d{1,3}(\.\d{1,3}){3}\b/.test(l))) {
+                level = "log-danger";
+                answer = "🚨 ALERTA CRÍTICA (Posible C2): Un intérprete de comandos o herramienta de scripting mantiene una conexión de red activa. Revisa la IP remota en VirusTotal/AbuseIPDB.";
+                crit++;
+            }
+            // 5. Rutas sospechosas (Temp, AppData, /dev/shm, /tmp)
+            else if (l.includes("\\appdata\\") || l.includes("\\temp\\") || l.includes("\\programdata\\") || l.includes("\\users\\public\\") || l.includes("/tmp/") || l.includes("/var/tmp/") || l.includes("/dev/shm/")) {
+                level = "log-warn";
+                answer = "⚠️ REVISAR: Archivo o proceso ubicado en una carpeta temporal o escribible por cualquier usuario. Calcula su hash SHA256 y comprueba su firma digital.";
+                warn++;
+            }
+            // 6. Intentos fallidos de login
+            else if (l.includes("failed password") || l.includes("invalid user") || l.includes("authentication failure") || l.includes("4625")) {
+                level = "log-warn";
+                answer = "⚠️ REVISAR: Intento de inicio de sesión fallido. Si aparecen muchos seguidos desde la misma IP, es un ataque de fuerza bruta.";
+                warn++;
+            }
+            // 7. Líneas de conexión de red tipo Get-NetTCPConnection (IP_local Puerto_local IP_remota Puerto_remoto Established ...)
+            else if (/\b(\d{1,3}(?:\.\d{1,3}){3})\s+(\d{1,5})\s+(\d{1,3}(?:\.\d{1,3}){3})\s+(\d{1,5})\s+(established|listen|timewait|closewait|syn)/i.test(trimmed)) {
+                const m = trimmed.match(/\b(\d{1,3}(?:\.\d{1,3}){3})\s+(\d{1,5})\s+(\d{1,3}(?:\.\d{1,3}){3})\s+(\d{1,5})\s+(\w+)/i);
+                const localIP = m[1], localPort = m[2], remIP = m[3], remPort = m[4], state = m[5];
+                const portDesc = explainServiceByPort(remPort);
+                const scopeDesc = isPrivateIP(remIP) ? "una IP privada de tu red local" : "un servidor externo en Internet";
+
+                if (remPort === "4444" || remPort === "1337" || remPort === "23") {
+                    level = "log-danger";
+                    answer = `🚨 CONEXIÓN SOSPECHOSA: Tu equipo (${localIP}:${localPort}) tiene una sesión <strong>${state}</strong> hacia <strong>${remIP}</strong> en el puerto <strong>${remPort}</strong> (${portDesc}). Investiga el PID inmediatamente.`;
+                    crit++;
+                } else {
+                    level = "log-ok";
+                    answer = `ℹ️ Conexión <strong>${state}</strong>: Tu equipo (<code>${localIP}</code>, puerto local <code>${localPort}</code>) está conectado a <strong>${scopeDesc}</strong> (<code>${remIP}</code>) usando el puerto <code>${remPort}</code> — <strong>${portDesc}</strong>.`;
+                    info++;
+                }
+            }
+            // 8. Líneas tipo netstat / ss con IP:Puerto
+            else if (/\b\d{1,3}(?:\.\d{1,3}){3}:\d{1,5}\b/.test(trimmed)) {
+                const ips = trimmed.match(/\b\d{1,3}(?:\.\d{1,3}){3}:\d{1,5}\b/g);
+                if (l.includes("listen")) {
+                    level = "log-ok";
+                    answer = `ℹ️ Puerto en escucha (<strong>LISTENING</strong>) en <code>${ips[0]}</code>. El equipo espera conexiones entrantes en ese puerto; verifica qué servicio lo abrió.`;
+                    info++;
+                } else if (ips.length >= 2) {
+                    const remotePart = ips[1].split(':');
+                    const portDesc = explainServiceByPort(remotePart[1]);
+                    level = "log-ok";
+                    answer = `ℹ️ Comunicación de red desde <code>${ips[0]}</code> hacia <code>${ips[1]}</code> (<strong>${portDesc}</strong>).`;
+                    info++;
+                } else {
+                    level = "log-ok";
+                    answer = `ℹ️ Socket de red detectado en <code>${ips[0]}</code>.`;
+                    info++;
+                }
+            }
+            // 9. Accesos remotos (4624 / SSH / RDP)
+            else if ((l.includes("4624") || l.includes("logon") || l.includes("pts/") || l.includes("ssh")) && /\b\d{1,3}(\.\d{1,3}){3}\b/.test(l)) {
+                level = "log-warn";
+                answer = "⚠️ REVISAR: Acceso remoto registrado (RDP/SSH/Red). Confirma si la IP de origen pertenece a un administrador autorizado.";
+                warn++;
+            }
+            // 10. Procesos en rutas estándar
+            else if (l.includes("\\windows\\system32") || l.includes("\\program files")) {
+                level = "log-ok";
+                answer = "✅ Ruta estándar del sistema operativo o programas instalados. Comportamiento habitualmente legítimo.";
+                info++;
+            }
+            // 11. Cualquier otra línea
+            else {
+                level = "log-ok";
+                answer = "ℹ️ Línea informativa de contexto de la salida del comando.";
+                info++;
+            }
+
+            return `
+                <div class="log-line ${level}">
+                    <div>${escapeHtml(line)}</div>
+                    <div class="log-note">${answer}</div>
+                </div>
+            `;
+        }).join('');
+
+        summaryDiv.innerHTML = globalContext + `
+            <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                <span class="badge badge-danger">Alertas críticas: ${crit}</span>
+                <span class="badge badge-warn">Puntos a verificar: ${warn}</span>
+                <span class="badge badge-ok">Líneas explicadas / normales: ${info}</span>
+            </div>
+        `;
+        resultsDiv.innerHTML = html;
+    }
+
+    document.getElementById('btnAnalyzeLog').addEventListener('click', analyzeTerminalOutput);
+
+    document.getElementById('btnSampleWin').addEventListener('click', () => {
+        document.getElementById('logInput').value = `LocalAddress LocalPort RemoteAddress RemotePort State AppliedSetting
+------------ --------- ------------- ---------- ----- --------------
+192.168.1.130 65154 142.251.25.94 443 Established Internet
+192.168.1.130 55858 172.217.171.35 443 Established Internet
+SeDebugPrivilege              Debug programs                            Enabled
+dropper.exe                   4892 C:\\Users\\operador\\AppData\\Local\\Temp\\dropper.exe
+TCP    192.168.1.50:50211     185.220.101.4:4444      ESTABLISHED     4892 (powershell.exe)`;
+        analyzeTerminalOutput();
+    });
+
+    document.getElementById('btnSampleLin').addEventListener('click', () => {
+        document.getElementById('logInput').value = `Netid State  Recv-Q Send-Q Local Address:Port  Peer Address:Port Process
+tcp   LISTEN 0      128          0.0.0.0:22         0.0.0.0:*     users:(("sshd",pid=812,fd=3))
+tcp   ESTAB  0      0       192.168.1.60:44120  45.33.32.156:4444  users:(("python3",pid=3190,fd=5))
+-rwxr-xr-x 1 root root 18432 Nov 28 19:45 /dev/shm/.hidden_payload
+Nov 28 19:40:12 ubuntu-soc sshd[3102]: Failed password for invalid user admin from 103.45.12.8 port 51234 ssh2`;
+        analyzeTerminalOutput();
+    });
+
+    document.getElementById('btnClearLog').addEventListener('click', () => {
+        document.getElementById('logInput').value = "";
+        document.getElementById('logSummary').innerHTML = "";
+        document.getElementById('logResults').innerHTML = "";
+    });
+
+    // Utilidades
+    function escapeHtml(str) {
+        return String(str).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    }
+    function escapeAttr(str) {
+        return String(str).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    }
+    function attachCopyListeners() {
+        document.querySelectorAll('.copy-btn[data-copy-text]').forEach(btn => {
+            btn.onclick = () => {
+                navigator.clipboard.writeText(btn.getAttribute('data-copy-text')).then(() => {
+                    const prev = btn.textContent;
+                    btn.textContent = "¡Copiado!";
+                    setTimeout(() => btn.textContent = prev, 1400);
+                });
+            };
+        });
+    }
+
+    // Inicialización
+    renderGuide("win");
+    renderCatalog();
+    renderResultsGuide();
+</script>
+
+</body>
+</html>
